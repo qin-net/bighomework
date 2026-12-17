@@ -47,3 +47,7 @@ def test_golden_categories(golden, analyze_sample):
         sha, subject = line.split(" ", 1)
         expected[sha] = EXPECTED[subject][1]
     assert {row["sha"]: row["category"] for row in rows} == expected
+    root = golden.git("rev-list", "--max-parents=0", "main")
+    first, = [row for row in rows if row["sha"] == root]
+    readme, = first["files"]
+    assert (readme["path"], readme["status"], readme["kind"]) == ("README.md", "A", "other")

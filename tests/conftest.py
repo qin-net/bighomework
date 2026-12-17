@@ -54,12 +54,13 @@ def analyze_sample(tmp_path_factory):
 
     def run(repo, *, limit=50):
         work = tmp_path_factory.mktemp("analysis")
-        env = os.environ.copy()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env["PYTHONPATH"] = str(ROOT)
+        env["PYTHONUTF8"] = "1"
         result = subprocess.run(
             [sys.executable, "-m", "analyze", "--repo", str(repo.path),
              "--rev", "main", "--limit", str(limit), "--out", str(work / "out")],
-            cwd=work, env=env, capture_output=True, text=True, timeout=60,
+            cwd=work, env=env, capture_output=True, encoding="utf-8", timeout=60,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         data = work / "data"
