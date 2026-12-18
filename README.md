@@ -21,3 +21,63 @@ python -m pip install -r requirements.txt
 ```
 
 使用 `feature/角色-内容` 分支。请各自提交负责的代码，在 PR 中关联自己的 Issue，经另一位成员审核且 `python -m pytest` 通过后合并。缓存、虚拟环境与生成的数据不入库。
+
+## 复现提交采集
+
+运行命令时，当前目录应为本项目根目录。默认写入 `data/commits.jsonl`，每行对应一次提交。下列命令分别保存 Click 的试跑、正式样本和 attrs 的对比样本，三次运行互不覆盖。
+
+```powershell
+python -m pytest -q
+python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 50 --data-dir data/click-50 --out out/click-50 --collect-only
+python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 500 --out out/
+python -m analyze --repo https://github.com/python-attrs/attrs.git --rev 26.1.0 --limit 500 --data-dir data/attrs --out out/attrs --collect-only
+```
+
+本地仓库可直接传路径，例如 `python -m analyze --repo ../click --rev main --limit 50 --out out/`。分析只读取提交中的内容。URL 首次运行会以 `--filter=blob:none --no-checkout` 克隆到 `.cache/`，缓存按 URL 隔离。已存在的标签直接复用，分支会先刷新。Git 按需下载文件内容，首次读取某个版本时可能仍需联网。程序会打印本地仓库路径和本次采样的终点哈希。
+
+| 选项 | 作用 |
+| --- | --- |
+| `--repo`、`--rev` | 必填。仓库路径或 URL，以及标签、分支或完整提交哈希 |
+| `--limit` | 正整数，默认 500，历史不足时保留全部符合条件的提交 |
+| `--data-dir` | JSONL 目标目录，默认 `data/`。同目录复跑会替换原来的 `commits.jsonl` |
+| `--out` | D 的统计表目录，默认 `out/`，与 JSONL 目录独立 |
+| `--source-prefix` | 传入仓库相对目录，可重复传入以替换整组默认前缀，例如 `--source-prefix src/pkg/ --source-prefix pkg/` |
+| `--collect-only` | 只运行 Git 采集和分类 |
+| `--full` | 强制运行 A、B、D，缺少任一模块时返回非零状态 |
+
+默认命令在 B、D 两个模块都存在时调用它们。当前 A 分支仅生成提交列表，控制台会明确提示本次没有生成测试差异和月表。之前留在输出目录的下游文件不会自动删除，请勿将其视为新结果。团队最终复跑时应加 `--full`。
+
+### 固定采样版本
+
+| 仓库 | 标签 | 解析后的提交 SHA | 采样文件 |
+| --- | --- | --- | --- |
+| pallets/click | `8.5.1` | `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` | `data/commits.jsonl` |
+| python-attrs/attrs | `26.1.0` | `7bfc49e9b22d5ba25b6e429524c3d49fee27cb36` | `data/attrs/commits.jsonl` |
+
+复跑时请比对终点 SHA。若标签发生移动，可直接将 `--rev` 改为表中哈希。采样顺序按 `git rev-list --no-merges --max-count=500` 核对，遍历所有可达分支。合并提交本身不计入，合入分支上的普通提交计入。每月归属依据 **作者时间转换到 UTC+8 后的日历日期**，与选取最近 N 条提交的 Git 遍历顺序分开处理。
+
+### 字段与分类
+
+`commits.jsonl` 为 UTF-8 文本。`sha` 和 `parents` 使用完整哈希，根提交的 `parents` 为 `[]`。`date` 格式为 `YYYY-MM-DD`，`subject` 是提交标题。`files` 每项包含 `path`、`status` 和 `kind`。
+
+1. 路径包含独立目录 `tests/` 或 `testing/`，或文件名匹配 `test_*.py`、`*_test.py`、`conftest.py`，标为 `test`。测试资源也参与分类，B 只解析 `.py`。
+2. 其余 `.py` 文件在指定源码目录下才标为 `source`。Click 默认 `src/click/`、`click/`。仓库目录名为 `attrs` 或 `attrs.git` 时使用团队约定的 `src/attr/`、`attr/`。分析其他仓库时请显式指定前缀。
+3. 其余文件标为 `other`。源码与测试同时出现为 `both`，出现其中一种为 `source_only` 或 `test_only`，两者均未出现为 `other`。空提交也保留，归为 `other`。
+4. Git 状态 `A/M/D/R` 对应新增、修改、删除、重命名。根提交按新增处理。文件类型变化按修改处理。重命名用 `-M` 识别，按新路径分类并保存，删除记录原路径。若 B 需要重命名前路径，可用 `git diff-tree --root -r -M --no-commit-id --name-status -z <sha>` 找出旧路径，再从父提交取内容。
+
+### 联调约定
+
+A 已提供下面两处调用，函数签名待 B、D 确认。传递的路径均为 `pathlib.Path`，请使用传入的输出路径，避免写死目录。
+
+| 模块 | 入口 | 预期产出 |
+| --- | --- | --- |
+| B | `analyze.astdiff.run(repo, commits, changes)` | 从 `repo` 和 `commits` 读取，写入 `changes` 指定的 `test_changes.jsonl` |
+| D | `analyze.metrics.run(commits, changes, out_dir)` | 在 `out_dir` 生成 `monthly.csv` 和其他 CSV 表 |
+
+CLI 为每次下游运行提供新的临时输出目录，确认本次生成了两份必要文件才发布至正式目录。A 的接口测试使用模拟模块验证调用与异常路径。实际月表需要 B、D 的代码。
+
+### 验证
+
+`python -m pytest -q` 在本地临时仓库中运行，测试不依赖 GitHub。分类规则见 `tests/test_classify.py`，历史与缓存见 `tests/test_gitdata.py`，命令行和下游接口见 `tests/test_cli.py`。
+
+A 的自建回归样例有 5 个普通提交和 1 个合并提交，预期仅源码 2、仅测试 1、同改 0、其他 2。样例同时检查每条提交的身份。课程 `populate.sh` 和 30 条人工抽查由 C 独立核验。
