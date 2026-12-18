@@ -4,6 +4,7 @@ from collections import Counter
 
 import pytest
 
+from fixtures.analysis import analyze_sample
 from fixtures.make_small_repo import make_small_repo
 
 
@@ -35,8 +36,8 @@ def test_golden_history(golden):
     assert paths == {subject: path for subject, (path, _) in EXPECTED.items()}
 
 
-def test_golden_categories(golden, analyze_sample):
-    rows, _ = analyze_sample(golden)
+def test_golden_categories(golden, tmp_path):
+    rows, _ = analyze_sample(golden, tmp_path)
     assert len(rows) == 5
     assert Counter(row["category"] for row in rows) == {
         "source_only": 2, "test_only": 1, "other": 2,

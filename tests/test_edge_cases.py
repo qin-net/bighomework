@@ -1,10 +1,11 @@
 """用真实 Git 历史验证 11 类边界。以 SHA 定位提交，不依赖输出行号。"""
 
 import json
-from pathlib import Path
 
 import pytest
 
+from analyze import astdiff
+from fixtures.analysis import analyze_sample
 from fixtures.make_small_repo import SampleRepo
 
 
@@ -52,14 +53,14 @@ def test_edge_history(history):
 
 
 @pytest.fixture(scope="module")
-def results(history, analyze_sample):
+def results(history, tmp_path_factory):
     repo, sha = history
-    rows, data = analyze_sample(repo)
+    rows, commits = analyze_sample(repo, tmp_path_factory.mktemp("analysis"))
     by_sha = {row["sha"]: row for row in rows}
     assert len(by_sha) == len(rows), "同一提交被重复统计"
     assert by_sha.keys() <= set(sha.values()), "出现样例仓库以外的提交"
     assert by_sha[sha["root"]]["category"] == "source_only"
-    return {key: by_sha[value] for key, value in sha.items() if value in by_sha}, data
+    return {key: by_sha[value] for key, value in sha.items() if value in by_sha}, commits
 
 
 def test_excludes_merge(results):
@@ -99,12 +100,14 @@ def test_source_and_test_together(results):
     assert {file["kind"] for file in rows["both"]["files"]} == {"test", "source"}
 
 
-def test_syntax_error(results):
-    rows, data = results
+def test_syntax_error(history, results, tmp_path):
+    repo, _ = history
+    rows, commits = results
     assert rows["broken"]["category"] == "test_only"
-    if not (Path(__file__).resolve().parents[1] / "analyze" / "astdiff.py").is_file():
-        pytest.skip("等待 B 提供 AST 解析模块")
-    with (data / "test_changes.jsonl").open(encoding="utf-8") as stream:
+    # 直接把 A 的采集结果交给 B，不依赖 D 的月度统计。
+    output = tmp_path / "test_changes.jsonl"
+    astdiff.run(repo.path, commits, output)
+    with output.open(encoding="utf-8") as stream:
         changes = [json.loads(line) for line in stream]
     error, = [row for row in changes if row["sha"] == rows["broken"]["sha"]]
     assert error["file"] == "tests/test_bad.py"
@@ -112,10 +115,14 @@ def test_syntax_error(results):
     for field in ("functions_added", "functions_removed", "functions_modified", "helpers_changed"):
         assert error[field] == []
     assert error["asserts_added"] == error["asserts_removed"] == 0
-    assert any(row["sha"] == rows["side"]["sha"] for row in changes)
+    # 语法错误在输入的首条，后面的有效文件必须继续正常处理。
+    valid, = [row for row in changes if row["sha"] == rows["both"]["sha"]]
+    assert valid["parse_error"] is None
+    assert valid["functions_added"] == ["test_core"]
+    assert valid["asserts_added"] == 1
 
 
-def test_limit_counts_only_recent_non_merges(history, analyze_sample):
+def test_limit_counts_only_recent_non_merges(history, tmp_path):
     repo, sha = history
-    rows, _ = analyze_sample(repo, limit=3)
+    rows, _ = analyze_sample(repo, tmp_path, limit=3)
     assert [row["sha"] for row in rows] == [sha["broken"], sha["both"], sha["side"]]
