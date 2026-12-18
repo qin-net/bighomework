@@ -1,28 +1,10 @@
 import json
-import subprocess
 
 import pytest
 
+from conftest import git
+
 from analyze.gitdata import collect_commits, resolve_repo, resolve_revision
-
-
-def git(repo, *args):
-    return subprocess.check_output(["git", "-C", str(repo), *args]).decode().strip()
-
-
-@pytest.fixture
-def repo(tmp_path):
-    path = tmp_path / "sample repo"
-    path.mkdir()
-    git(path, "init", "-b", "main")
-    git(path, "config", "user.name", "Test Author")
-    git(path, "config", "user.email", "test@example.invalid")
-    git(path, "config", "commit.gpgSign", "false")
-    (path / "click").mkdir()
-    (path / "click/main.py").write_bytes(b"x = 1\n")
-    git(path, "add", ".")
-    git(path, "commit", "--date=2025-01-31T16:30:00Z", "-m", "初始 | main")
-    return path
 
 
 def test_changes_and_empty_commit(repo, tmp_path):
@@ -50,19 +32,9 @@ def test_changes_and_empty_commit(repo, tmp_path):
     assert output.read_bytes() == before
 
 
-def test_included_branch_and_excluded_merge(repo, tmp_path):
-    # A 的自建回归样例，独立于课程提供的 populate.sh。
-    git(repo, "switch", "-c", "test-branch")
-    (repo / "conftest.py").write_bytes(b"# tests\n")
-    git(repo, "add", ".")
-    git(repo, "commit", "-m", "test")
-    branch_sha = git(repo, "rev-parse", "HEAD")
-    git(repo, "switch", "main")
-    for name, title in [("README.md", "doc"), ("click/main.py", "source"), ("ci.yml", "ci")]:
-        (repo / name).write_bytes(b"# update\n")
-        git(repo, "add", ".")
-        git(repo, "commit", "-m", title)
-    git(repo, "merge", "--no-ff", "test-branch", "-m", "merge")
+def test_included_branch_and_excluded_merge(merged_repo, tmp_path):
+    repo = merged_repo
+    branch_sha = git(repo, "rev-parse", "test-branch")
     rows = collect_commits(repo, "main", destination=tmp_path / "commits.jsonl")
     assert [r["sha"] for r in rows] == git(repo, "rev-list", "--no-merges", "main").splitlines()
     assert len(rows) == 5 and all(len(r["parents"]) <= 1 for r in rows)
