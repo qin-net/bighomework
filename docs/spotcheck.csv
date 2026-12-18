@@ -1,1 +1,31 @@
 sha,date,程序分类,人工分类,是否一致,程序看到的改动文件,原因
+1a1cdcb6dab91f127be1904636c2230e78c96699,2025-11-13,other,other,是,M docs/entry-points.md | M docs/exceptions.md,自动修正仅涉及两篇文档。
+1e4a5070c0ee5d119116aa0c9573cbbb27123a0e,2025-10-03,test_only,test_only,是,M tests/test_utils.py,只调整测试读取的文件，未修改 docs 下的文件。
+22177f857a34e3c35ba957553853a37f23feb37e,2026-09-08,both,both,是,M CHANGES.md | M src/click/types.py | M tests/test_types/test_Path.py | A tests/typing/typing_path.py,修改路径类型转换逻辑，同时更新 Path 测试和类型检查样例。
+2284b765d2486052a9773265043e8c048316c99e,2025-09-27,other,other,是,R docs/license.md,许可证文档由 rst 更名为 md，前后路径都在 docs 下。
+2468b70997a6ec27ced4b4867954c90da3f92075,2026-04-30,both,both,是,M CHANGES.rst | M src/click/termui.py | M tests/test_utils.py,终端输入处理与测试用例一起修改，变更日志不影响分类。
+3e2d92c590c34c92e116acdda71e7678ca50895e,2026-04-27,source_only,source_only,是,M src/click/types.py,只在 types.py 中调整类型检查忽略项。
+472bf383bcf403487b939242ddcd0bbb54257bb3,2025-08-22,test_only,test_only,是,M tests/test_options.py,只改测试函数的说明字符串，未改断言。
+4e4c7a69b7953ccb8c14e92368ca65d9525f1d2b,2026-04-21,both,both,是,M CHANGES.rst | M src/click/core.py | M tests/test_options.py,core.py 中的选项处理和选项测试一起变化。
+4f9086bf8fd98aca1d804bf742f4f1ceb6c12295,2026-02-28,both,both,是,M .pre-commit-config.yaml | M CHANGES.rst | M src/click/testing.py | M tests/test_testing.py,包内 testing.py 属于源码，tests/test_testing.py 属于测试。
+61bdc2ae81f6d0dc19bd247504544659245df056,2026-05-08,both,both,是,M src/click/termui.py | M tests/test_termui.py,修改终端隐藏输入处理及对应测试。
+6e981edefaeafa6c16b478dc131fba4d936024f1,2026-04-27,source_only,source_only,是,M src/click/types.py,只调整包内 types.py 的类型标注。
+777a89e232d5771141be545ff749a7ad2eaa5fc2,2026-02-28,test_only,test_only,是,M .github/workflows/tests.yaml | M CHANGES.rst | M pyproject.toml | A tests/test_stream_lifecycle.py | D tests/test_testing_logging.py,新增流生命周期测试并删除旧测试，其他文件为配置和变更日志。
+8f1e07d3f78add75558fc3a6a75b314a417ba43d,2025-09-21,other,other,是,M CHANGES.rst,只删除变更日志中的重复行。
+9be1039f9c6ee98e3333746173f23dc949afe761,2025-08-21,source_only,source_only,是,M src/click/core.py,修改 core.py 里的文档字符串，按所在文件路径计源码。
+9f7d99100aa8b1b81d8f011de679557e19e0c3d7,2025-08-22,test_only,test_only,是,M tests/test_termui.py,仅补充提示输入测试的函数说明。
+aaf99a3ee6935f321f755bc7c5717a91d321cd39,2026-02-20,both,both,是,M CHANGES.rst | M src/click/core.py | M tests/test_defaults.py,变更默认值查找逻辑，同时调整默认值测试。
+ac2cd072555905176955eaf33909ebbcbd94b827,2026-05-20,other,other,是,M pyproject.toml,只变更 pyproject.toml 中的检查规则。
+af54674f806c85182c8dd1b08ea6dd85d7f18cde,2026-05-22,other,other,是,M docs/advanced.md,只改文档示例，即使示例含 Python 代码也归为其他。
+b03501906f355cd629341cbdef6a7aeb457866c4,2025-08-21,test_only,test_only,是,M tests/test_options.py,只在选项测试文件内补充讨论背景。
+b7f62c4d002e5b5bca3ebef6b995b7338740fe6f,2026-03-15,other,other,是,M CHANGES.rst,只补充变更日志中的 PR 引用。
+b8a4486d52083981babc1642449420db6b09662e,2026-09-06,test_only,test_only,是,M tests/test_basic.py | A tests/test_exceptions/__init__.py | A tests/test_exceptions/test_FileError.py | D tests/test_types.py | A tests/test_types/__init__.py | A tests/test_types/test_Choice.py | A tests/test_types/test_File.py | A tests/test_types/test_FloatRange.py | A tests/test_types/test_FuncParamType.py | A tests/test_types/test_IntRange.py | A tests/test_types/test_ParamType.py | A tests/test_types/test_Path.py | A tests/test_types/test_convert_type.py,删除旧测试文件并按类型拆分，全部 13 个文件都在 tests 下。
+bd7afd459a83f86ca363b9200ae505406af7a5f3,2025-04-12,source_only,source_only,是,M src/click/core.py,只改 core.py 中行内注释前的空格，按路径计源码。
+bff780ff9df7a8d0a271db2f80c17c7be32dc2a1,2026-05-22,source_only,source_only,是,M src/click/_termui_impl.py,只调整包内终端界面的布局实现。
+c52f43c8ba734545b222af36ac35d87579031870,2026-07-08,test_only,test_only,是,M tests/test_utils/test_echo.py,恢复 echo 颜色参数测试，未改源码。
+c9e60ee1b3565ccf6ef206c69dcda75d96bd5772,2026-03-02,other,other,是,M CHANGES.rst | A docs/contributing.md | M docs/index.rst | M pyproject.toml | M uv.lock,虽然标题提到测试并行，实际只改配置、锁文件、文档及变更日志。
+e2bddbc801dabc4efc3c3c1e32b53b3f938d3efc,2026-09-11,both,both,是,M CHANGES.md | M docs/upgrade-guides.md | M src/click/core.py | M tests/test_arguments.py | M tests/test_deprecations.py | M tests/test_options.py,core.py 的参数弃用逻辑与三个测试文件一起变化。
+e39679ab8d0cf0a8ce203a881c5ae7f44fadaebc,2026-05-18,source_only,source_only,是,M src/click/testing.py,testing.py 位于 src/click 包内，文件名不符合测试命名规则。
+e9e50023f87474939d99596a90b9c8d4335c03c5,2025-08-22,source_only,source_only,是,M src/click/core.py,只调整 core.py 内对未设置值的文档说明。
+ea76281c3f5ad062e9f24eb5deaa961ac6a5c0e7,2026-05-18,source_only,source_only,是,M src/click/shell_completion.py,只给包内 shell_completion.py 的属性补充类型标注。
+fbdd434028fe07ecf35084c945b43b938dfd639f,2026-05-23,both,both,是,M CHANGES.md | M docs/testing.md | M docs/upgrade-guides.md | M src/click/testing.py | M tests/test_arguments.py | M tests/test_basic.py | M tests/test_shell_completion.py | M tests/test_testing.py | M tests/test_utils/test_open_file.py,修改包内 testing.py 以及五个测试文件，还改了文档和变更日志。
