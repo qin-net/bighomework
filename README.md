@@ -81,3 +81,17 @@ CLI 为每次下游运行提供新的临时输出目录，确认本次生成了�
 `python -m pytest -q` 在本地临时仓库中运行，测试不依赖 GitHub。分类规则见 `tests/test_classify.py`，历史与缓存见 `tests/test_gitdata.py`，命令行和下游接口见 `tests/test_cli.py`。
 
 A 的自建回归样例有 5 个普通提交和 1 个合并提交，预期仅源码 2、仅测试 1、同改 0、其他 2。样例同时检查每条提交的身份。课程 `populate.sh` 和 30 条人工抽查由 C 独立核验。
+
+## D 的月表与图表
+
+按上文固定版本完成安装后，在根目录运行以下命令。Click 使用完整流水线，attrs 只需采集分类。已有两份对应样本时可直接运行最后一行。
+
+```powershell
+python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 500 --out out --full
+python -m analyze --repo https://github.com/python-attrs/attrs.git --rev 26.1.0 --limit 500 --data-dir data/attrs --out out/attrs --collect-only
+python -m analyze.plots
+```
+
+- `out/monthly.csv` 以全部提交为分母计算 `both_ratio_all`，以仅源码、仅测试和同改三类之和为分母计算 `both_ratio_touch`。首末月之间缺失的月份补零，分母为零时表中记 0，趋势图留空。完全空的输入只写表头。
+- `out/both_breakdown.csv` 记录同改提交中的测试变化，`out/monthly_deltas.csv` 记录每月新增测试函数和断言增减。详见[案例与统计口径](docs/cases.md)。
+- `out/plots/` 包含同改率趋势、提交构成、同改中的测试变化和项目对比四张 PNG。绘图直接读取 JSONL。更换样本时用 `--data` 和 `--attrs` 指定两组数据目录，并同步设置 `--click-rev` 和 `--attrs-rev` 更新图注。用 `--out` 指定图片目录。
