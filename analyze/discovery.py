@@ -7,7 +7,7 @@ from urllib.parse import unquote, urlsplit
 from .classify import ATTRS, classify_path
 from .gitdata import _git
 
-EXCLUDED = {"docs", "doc", "examples", "example", "benchmarks", "benchmark",
+EXCLUDED = {"docs", "doc", "docs_src", "doc_src", "docs_examples", "examples", "example", "benchmarks", "benchmark",
             "tools", "scripts", "build", "dist", "venv", "vendor", "third_party"}
 CONFIG = {"setup.py", "noxfile.py", "fabfile.py", "tasks.py"}
 
@@ -38,9 +38,11 @@ def infer_sources(paths, name):
     files = [PurePosixPath(p) for p in paths
              if p.endswith(".py") and classify_path(p, ()) != "test"]
     candidates = [p for p in files if p.name not in CONFIG
-                  and not any(d.startswith(".") or d in EXCLUDED for d in p.parts[:-1])]
+                  and not any(d.startswith(".") or d.lower() in EXCLUDED for d in p.parts[:-1])]
     if not candidates:
-        candidates = [p for p in files if p.name not in CONFIG]
+        # 纯教程仓库不应把文档示例误报为产品代码。保留脚本型项目。
+        candidates = [p for p in files if p.parts[0] in {"scripts", "tools"}
+                      and p.name not in CONFIG]
     roots = set()
     for p in candidates:
         parts = p.parts

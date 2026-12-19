@@ -86,7 +86,15 @@ def main(argv: list[str] | None = None) -> int:
             print(args.out / "monthly.csv")
             if rows:
                 from .plots import render
-                render(args.data_dir, args.compare_data, args.out / "plots")
+                compare = args.compare_data
+                if (compare is None and name.lower() == "click" and args.data_dir == Path("data")
+                        and Path("data/attrs/commits.jsonl").is_file()):
+                    compare = Path("data/attrs")
+                render(args.data_dir, compare, args.out / "plots")
+                if compare is None:
+                    print("本次生成 3 张单项目图。第 4 张对比图需要 --compare-data 指定另一份数据。")
+                else:
+                    print(f"本次生成 4 张图，对比数据目录 {compare}")
                 print(args.out / "plots")
         else:
             print("仅完成 A 的采集，本次未生成测试差异和月表。")

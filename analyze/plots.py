@@ -39,7 +39,11 @@ def describe(folder, revision):
         }
         if first.get("sha") in legacy:
             name, info["rev"] = legacy[first["sha"]]
+    name = {"fastapi": "FastAPI", "flask": "Flask", "click": "Click",
+            "requests": "Requests"}.get(name, name)
     version = revision or info.get("rev", "")
+    if len(version) in (40, 64) and version == info.get("sha"):
+        version = version[:10]
     if version == "HEAD":
         version = info.get("sha", "")[:10]
     return name, f"{name} @ {version}" if version else name

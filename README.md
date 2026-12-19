@@ -48,8 +48,8 @@ python -m analyze.plots --data data/requests --compare-data data/sampleproject -
 ```powershell
 python -m pytest -q
 python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 50 --data-dir data/click-50 --out out/click-50 --collect-only
-python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 500 --out out/
 python -m analyze --repo https://github.com/python-attrs/attrs.git --rev 26.1.0 --limit 500 --data-dir data/attrs --out out/attrs --collect-only
+python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 500 --out out --full --compare-data data/attrs
 ```
 
 本地仓库可直接传路径，例如 `python -m analyze --repo ../click --rev main --limit 50 --out out/`。分析只读取提交中的内容。URL 首次运行会以 `--filter=blob:none --no-checkout` 克隆到 `.cache/`，缓存按 URL 隔离。已存在的标签直接复用，分支会先刷新。Git 按需下载文件内容，首次读取某个版本时可能仍需联网。程序会打印本地仓库路径和本次采样的终点哈希。
@@ -64,7 +64,7 @@ python -m analyze --repo https://github.com/python-attrs/attrs.git --rev 26.1.0 
 | `--collect-only` | 只运行 Git 采集和分类 |
 | `--full` | 强制运行 A、B、D，缺少任一模块时返回非零状态 |
 
-默认命令在 B、D 两个模块都存在时调用它们。当前 A 分支仅生成提交列表，控制台会明确提示本次没有生成测试差异和月表。之前留在输出目录的下游文件不会自动删除，请勿将其视为新结果。团队最终复跑时应加 `--full`。
+默认命令在 B、D 两个模块都存在时调用它们。使用默认数据目录分析 Click 时，如果已采集 `data/attrs/commits.jsonl`，会自动生成第 4 张对比图。其他项目用 `--compare-data` 指定比较对象。之前留在输出目录的下游文件不会自动删除，请勿将其视为新结果。团队最终复跑时应加 `--full`。
 
 ### 固定采样版本
 
@@ -103,14 +103,14 @@ A 的自建回归样例有 5 个普通提交和 1 个合并提交，预期仅源
 
 ## D 的月表与图表
 
-按上文固定版本完成安装后，在根目录运行以下命令。Click 使用完整流水线，attrs 只需采集分类。已有两份对应样本时可直接运行最后一行。
+按上文固定版本完成安装后，在根目录运行以下命令。Click 使用完整流水线，attrs 只需采集分类。先采集 attrs，再运行 Click 即可生成四张图。已有两份样本且只想重画时，运行 `python -m analyze.plots`。
 
 ```powershell
-python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 500 --out out --full
 python -m analyze --repo https://github.com/python-attrs/attrs.git --rev 26.1.0 --limit 500 --data-dir data/attrs --out out/attrs --collect-only
-python -m analyze.plots
+python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limit 500 --out out --full --compare-data data/attrs
 ```
 
 - `out/monthly.csv` 以全部提交为分母计算 `both_ratio_all`，以仅源码、仅测试和同改三类之和为分母计算 `both_ratio_touch`。首末月之间缺失的月份补零，分母为零时表中记 0，趋势图留空。完全空的输入只写表头。
+- `out/monthly_commits.csv` 按月份列出每条提交的作者日期、分类和完整 SHA。按月和分类筛选后，可逐项复核月表。
 - `out/both_breakdown.csv` 记录同改提交中的测试变化，`out/monthly_deltas.csv` 记录每月新增测试函数和断言增减。详见[案例与统计口径](docs/cases.md)。
 - `out/plots/` 包含同改率趋势、提交构成、同改中的测试变化和项目对比四张 PNG。绘图直接读取 JSONL。更换样本时用 `--data` 和 `--compare-data` 指定两组数据目录，自动读取项目元数据。用 `--out` 指定图片目录。

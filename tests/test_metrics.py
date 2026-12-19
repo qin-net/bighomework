@@ -67,7 +67,7 @@ def test_group_files_before_counting_commits(tmp_path):
 
 
 def test_empty_sample(tmp_path):
-    assert tables(tmp_path, [], []) == dict(monthly=[], both_breakdown=[], monthly_deltas=[])
+    assert tables(tmp_path, [], []) == dict(monthly=[], both_breakdown=[], monthly_deltas=[], monthly_commits=[])
 
 
 @pytest.mark.parametrize("commits,changes", [
@@ -86,3 +86,14 @@ def test_four_pngs(tmp_path):
     assert len(files) == 4
     for path in files:
         assert path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+def test_commit_list_matches_monthly_counts(tmp_path):
+    commits = [commit("b", "other", "2025-03-01"), commit("a"), commit("c", "test_only")]
+    result = tables(tmp_path, commits, [])
+    items = result["monthly_commits"]
+    assert [r["sha"] for r in items] == ["a", "c", "b"]
+    for month in result["monthly"]:
+        group = [r for r in items if r["month"] == month["month"]]
+        assert len(group) == int(month["total"])
+        for category in metrics.CATEGORIES:
+            assert sum(r["category"] == category for r in group) == int(month[category])

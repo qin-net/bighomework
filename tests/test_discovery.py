@@ -39,9 +39,27 @@ def test_url_only(tmp_path, repo, monkeypatch):
     out = Path("out") / repo.name
     assert (out / "monthly.csv").is_file()
     assert len(list((out / "plots").glob("*.png"))) == 3
+    assert not (out / "dashboard.html").exists()
 
 
 def test_missing_month_is_not_zero():
     rows = [dict(total=n, other=o, both_ratio_touch=r)
             for n, o, r in [(0, 0, 0), (1, 0, 1), (1, 1, 0), (2, 0, 0)]]
     assert trend_values(rows) == [None, 1, None, 0]
+
+def test_tutorials_are_not_library_sources():
+    docs = ["docs_src/a/tutorial.py", "docs_src/__init__.py", "docs/conf.py"]
+    assert infer_sources(docs, "demo") == ()
+    assert infer_sources(docs + ["fastapi/main.py"], "fastapi") == ("fastapi/",)
+
+def test_course_command_emits_four_pngs(tmp_path, repo, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    attrs = Path("data/attrs")
+    attrs.mkdir(parents=True)
+    row = dict(date="2025-02-01", sha="abc", category="both")
+    (attrs / "commits.jsonl").write_text(json.dumps(row), encoding="utf8")
+    monkeypatch.setattr(cli, "project_name", lambda *args: "click")
+    assert cli.main(["--repo", str(repo), "--rev", "main", "--full"]) == 0
+    assert {p.name for p in Path("out/plots").glob("*.png")} == {
+        "01_trend.png", "02_composition.png", "03_breakdown.png", "04_comparison.png"}
+    assert not Path("out/dashboard.html").exists()

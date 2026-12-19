@@ -97,7 +97,8 @@ def aggregate(commits, changes):
 
 
 def run(commits: Path, changes: Path, out_dir: Path):
-    rows = list(aggregate(read_jsonl(commits), read_jsonl(changes)))
+    records = list(read_jsonl(commits))
+    rows = list(aggregate(records, read_jsonl(changes)))
     out_dir.mkdir(parents=True, exist_ok=True)
     tables = [("monthly", MONTHLY), ("both_breakdown", BREAKDOWN), ("monthly_deltas", DELTAS)]
     for i, (name, fields) in enumerate(tables):
@@ -105,3 +106,10 @@ def run(commits: Path, changes: Path, out_dir: Path):
             writer = csv.DictWriter(stream, fieldnames=fields, restval=0)
             writer.writeheader()
             writer.writerows(row[i] for row in rows)
+
+    # 按作者日期列出月表中的每一条记录，便于从 CSV 回查 Git。
+    with (out_dir / "monthly_commits.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["month", "date", "category", "sha"])
+        for item in sorted(records, key=lambda c: (c["date"], c["sha"])):
+            writer.writerow([item["date"][:7], item["date"], item["category"], item["sha"]])
