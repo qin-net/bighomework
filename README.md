@@ -114,3 +114,9 @@ python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limi
 - `out/monthly_commits.csv` 按月份列出每条提交的作者日期、分类和完整 SHA。按月和分类筛选后，可逐项复核月表。
 - `out/both_breakdown.csv` 记录同改提交中的测试变化，`out/monthly_deltas.csv` 记录每月新增测试函数和断言增减。详见[案例与统计口径](docs/cases.md)。
 - `out/plots/` 包含同改率趋势、提交构成、同改中的测试变化和项目对比四张 PNG。绘图直接读取 JSONL。更换样本时用 `--data` 和 `--compare-data` 指定两组数据目录，自动读取项目元数据。用 `--out` 指定图片目录。
+
+### 研究附图与复核表
+
+运行上面的双项目命令后，`out/plots/` 根目录保留四张规定的 PNG，`figures.pdf` 合并主图和附图，PNG 均为 300 dpi。只有单项目时跳过图 4。已有两份数据可运行 `python -m analyze.plots --data data --compare-data data/attrs --out out/plots` 重绘。无需安装新的运行依赖。
+
+`out/plots/research/` 中的图 5 展示文件共同修改热力图，图 6 展示提交规模与后续测试候选。复核数据包括 `overlap.csv`（三类测试变化的互斥组合）、`file_pairs.csv`（文件对、Jaccard 系数与 SHA）、`source_size.csv`（按修改的源码文件数分组）、`followups.csv`（父子关系及补测证据）。详见 [案例与分析限制](docs/cases.md)。

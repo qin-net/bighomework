@@ -39,6 +39,17 @@ def months(keys):
         year, month = year + month // 12, month % 12 + 1
 
 
+def change_flags(row):
+    if row["parse_error"]:
+        return {"parse_error"}
+    flags = {k for k in ("asserts_added", "asserts_removed") if row[k]}
+    if any(row["functions_" + op] for op in ("added", "removed", "modified")):
+        flags.add("functions")
+    if row["helpers_changed"]:
+        flags.add("helpers")
+    return flags
+
+
 def aggregate(commits, changes):
     counts = defaultdict(Counter)
     details = defaultdict(Counter)
@@ -69,13 +80,7 @@ def aggregate(commits, changes):
         for field in ("asserts_added", "asserts_removed"):
             delta[field] += row[field]
         if flags is not None:
-            if any(row["functions_" + op] for op in ("added", "removed", "modified")):
-                flags.add("functions")
-            if row["helpers_changed"]:
-                flags.add("helpers")
-            for field in ("asserts_added", "asserts_removed"):
-                if row[field]:
-                    flags.add(field)
+            flags.update(change_flags(row))
 
     # 先合并同一 SHA 的所有文件，再判断“仅”类，防止跨文件重复或误判。
     for sha, flags in both_flags.items():
