@@ -22,9 +22,28 @@ python -m pip install -r requirements.txt
 
 使用 `feature/角色-内容` 分支。请各自提交负责的代码，在 PR 中关联自己的 Issue，经另一位成员审核且 `python -m pytest` 通过后合并。缓存、虚拟环境与生成的数据不入库。
 
+## 用一个仓库地址生成中文图表
+
+在虚拟环境中运行以下任一命令。默认读取仓库 HEAD 最近 500 条可达的非合并提交，历史不足时使用全部普通提交。GitHub 分支页面会使用链接中的分支，显式指定的 `--rev` 优先。
+
+```powershell
+python -m analyze --repo https://github.com/psf/requests
+python -m analyze --repo https://github.com/pypa/sampleproject.git
+```
+
+省略 `--rev` 时，默认写入 `data/<项目名>/` 和 `out/<项目名>/`。项目名取地址末段或本地目录名。项目同名时可用 `--data-dir` 和 `--out` 分开保存。查看 `project.json` 可核对版本、完整 SHA 和识别出的源码路径。
+
+单项目自动生成月度同改率、提交构成和测试改动三张图。已有第二份数据时可用下面的命令补充跨项目对比，无需重新采集。
+
+```powershell
+python -m analyze.plots --data data/requests --compare-data data/sampleproject --out out/requests/plots
+```
+
+完整分析命令也可加 `--compare-data data/sampleproject`。绘图优先使用系统中文字体，缺字时可安装思源黑体或 Noto Sans CJK SC。趋势图只连接连续有相关提交的月份。没有涉及源码或测试的提交时，分母为零，图中留空。若某月前后都留空，该月会单独显示一个点。0% 表示有相关提交且无同改。
+
 ## 复现提交采集
 
-运行命令时，当前目录应为本项目根目录。默认写入 `data/commits.jsonl`，每行对应一次提交。下列命令分别保存 Click 的试跑、正式样本和 attrs 的对比样本，三次运行互不覆盖。
+运行命令时，当前目录应为本项目根目录。显式指定 `--rev` 时默认写入 `data/commits.jsonl`，每行对应一次提交。下列命令分别保存 Click 的试跑、正式样本和 attrs 的对比样本，三次运行互不覆盖。
 
 ```powershell
 python -m pytest -q
@@ -37,10 +56,10 @@ python -m analyze --repo https://github.com/python-attrs/attrs.git --rev 26.1.0 
 
 | 选项 | 作用 |
 | --- | --- |
-| `--repo`、`--rev` | 必填。仓库路径或 URL，以及标签、分支或完整提交哈希 |
+| `--repo`、`--rev` | 仓库路径或 URL 必填。版本可选，支持标签、分支或完整提交哈希 |
 | `--limit` | 正整数，默认 500，历史不足时保留全部符合条件的提交 |
-| `--data-dir` | JSONL 目标目录，默认 `data/`。同目录复跑会替换原来的 `commits.jsonl` |
-| `--out` | D 的统计表目录，默认 `out/`，与 JSONL 目录独立 |
+| `--data-dir` | JSONL 目标目录，指定版本时默认 `data/`。同目录复跑会替换原来的 `commits.jsonl` |
+| `--out` | D 的统计表目录，指定版本时默认 `out/`，与 JSONL 目录独立 |
 | `--source-prefix` | 传入仓库相对目录，可重复传入以替换整组默认前缀，例如 `--source-prefix src/pkg/ --source-prefix pkg/` |
 | `--collect-only` | 只运行 Git 采集和分类 |
 | `--full` | 强制运行 A、B、D，缺少任一模块时返回非零状态 |
@@ -61,13 +80,13 @@ python -m analyze --repo https://github.com/python-attrs/attrs.git --rev 26.1.0 
 `commits.jsonl` 为 UTF-8 文本。`sha` 和 `parents` 使用完整哈希，根提交的 `parents` 为 `[]`。`date` 格式为 `YYYY-MM-DD`，`subject` 是提交标题。`files` 每项包含 `path`、`status` 和 `kind`。
 
 1. 路径包含独立目录 `tests/` 或 `testing/`，或文件名匹配 `test_*.py`、`*_test.py`、`conftest.py`，标为 `test`。测试资源也参与分类，B 只解析 `.py`。
-2. 其余 `.py` 文件在指定源码目录下才标为 `source`。Click 默认 `src/click/`、`click/`。仓库目录名为 `attrs` 或 `attrs.git` 时使用团队约定的 `src/attr/`、`attr/`。分析其他仓库时请显式指定前缀。
+2. 读取选定版本的 Git 文件树，按非测试 Python 文件识别顶层包、单文件模块、子项目中的 src 布局。对 src 下的包也匹配迁移前的顶层同名目录。优先排除文档、示例、构建和工具目录。课程样本 attrs 沿用 `src/attr/`、`attr/` 口径。自动推断无法覆盖所有历史改名或复杂目录，可重复指定 `--source-prefix` 覆盖识别结果。
 3. 其余文件标为 `other`。源码与测试同时出现为 `both`，出现其中一种为 `source_only` 或 `test_only`，两者均未出现为 `other`。空提交也保留，归为 `other`。
 4. Git 状态 `A/M/D/R` 对应新增、修改、删除、重命名。根提交按新增处理。文件类型变化按修改处理。重命名用 `-M` 识别，按新路径分类并保存，删除记录原路径。若 B 需要重命名前路径，可用 `git diff-tree --root -r -M --no-commit-id --name-status -z <sha>` 找出旧路径，再从父提交取内容。
 
 ### 联调约定
 
-A 已提供下面两处调用，函数签名待 B、D 确认。传递的路径均为 `pathlib.Path`，请使用传入的输出路径，避免写死目录。
+A 已提供下面两处调用，B、D 已接入。传递的路径均为 `pathlib.Path`，请使用传入的输出路径，避免写死目录。
 
 | 模块 | 入口 | 预期产出 |
 | --- | --- | --- |
@@ -94,4 +113,4 @@ python -m analyze.plots
 
 - `out/monthly.csv` 以全部提交为分母计算 `both_ratio_all`，以仅源码、仅测试和同改三类之和为分母计算 `both_ratio_touch`。首末月之间缺失的月份补零，分母为零时表中记 0，趋势图留空。完全空的输入只写表头。
 - `out/both_breakdown.csv` 记录同改提交中的测试变化，`out/monthly_deltas.csv` 记录每月新增测试函数和断言增减。详见[案例与统计口径](docs/cases.md)。
-- `out/plots/` 包含同改率趋势、提交构成、同改中的测试变化和项目对比四张 PNG。绘图直接读取 JSONL。更换样本时用 `--data` 和 `--attrs` 指定两组数据目录，并同步设置 `--click-rev` 和 `--attrs-rev` 更新图注。用 `--out` 指定图片目录。
+- `out/plots/` 包含同改率趋势、提交构成、同改中的测试变化和项目对比四张 PNG。绘图直接读取 JSONL。更换样本时用 `--data` 和 `--compare-data` 指定两组数据目录，自动读取项目元数据。用 `--out` 指定图片目录。
