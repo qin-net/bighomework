@@ -159,7 +159,7 @@ Click 正式样本 500 条提交中，165 条涉及 Python 测试文件，共 30
 
 ## 5 案例分析
 
-以下数字均由 `python -m analyze.report` 从 `out/monthly.csv` 等表格生成，表格全文见 `out/report_tables.md`；图表位于 `out/plots/`，每个案例的 SHA 均可在 Click 仓库用 `git show` 复核。
+以下数字均由 `python -m analyze.report` 从 `out/monthly.csv` 等表格生成，表格全文见 `out/report_tables.md`；图表位于 `out/plots/`，每个案例的 SHA 均可在 Click 仓库用 `git show` 复核。文中图 1–6 的数据来源为 Click 8.5.1 样本（`data/commits.jsonl`、`data/test_changes.jsonl`）与 attrs 26.1.0 对照样本（`data/attrs/commits.jsonl`），由 `python -m analyze --full` 于 2026-12-21 生成。
 
 ### 5.1 总体结果
 
