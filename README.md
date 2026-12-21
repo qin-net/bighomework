@@ -120,3 +120,11 @@ python -m analyze --repo https://github.com/pallets/click.git --rev 8.5.1 --limi
 运行上面的双项目命令后，`out/plots/` 根目录保留四张规定的 PNG，`figures.pdf` 合并主图和附图，PNG 均为 300 dpi。只有单项目时跳过图 4。已有两份数据可运行 `python -m analyze.plots --data data --compare-data data/attrs --out out/plots` 重绘。无需安装新的运行依赖。
 
 `out/plots/research/` 中的图 5 展示文件共同修改热力图，图 6 展示提交规模与后续测试候选。复核数据包括 `overlap.csv`（三类测试变化的互斥组合）、`file_pairs.csv`（文件对、Jaccard 系数与 SHA）、`source_size.csv`（按修改的源码文件数分组）、`followups.csv`（父子关系及补测证据）。详见 [案例与分析限制](docs/cases.md)。
+
+## E 的报告表格
+
+完成上面的双项目命令后，在根目录运行。`analyze.report` 读取 `out/` 下的 CSV，输出 Markdown 表格和关键数字摘要到 `out/report_tables.md`。只传月表时仅生成月度汇总；`--breakdown`、`--deltas` 可选，`--out` 可指定输出文件。六章论文正文见 [docs/report.md](docs/report.md)，交付前逐项核对 [docs/提交清单.md](docs/提交清单.md)。
+
+```powershell
+python -m analyze.report out/monthly.csv --breakdown out/both_breakdown.csv --deltas out/monthly_deltas.csv
+```
